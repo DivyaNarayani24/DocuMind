@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocuMind – Document Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050a0e;
+      --surface: #0d1a24;
+      --border: #1a2f40;
+      --accent: #00d4ff;
+      --accent2: #ff6b35;
+      --text: #e8f4f8;
+      --muted: #6b8fa0;
+      --glow: rgba(0,212,255,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: .5;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 4rem;
+      background: rgba(5,10,14,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: 1.5rem;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+    .logo span { color: var(--accent); }
+
+    nav ul { list-style: none; display: flex; gap: 2.5rem; }
+    nav a {
+      color: var(--muted); text-decoration: none;
+      font-size: 0.9rem; font-weight: 500;
+      transition: color .2s;
+    }
+    nav a:hover { color: var(--accent); }
+
+    .nav-cta {
+      background: var(--accent); color: #050a0e !important;
+      padding: .5rem 1.25rem; border-radius: 6px; font-weight: 700 !important;
+    }
+    .nav-cta:hover { background: #33dcff; color: #050a0e !important; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 8rem 2rem 4rem;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(0,212,255,0.08);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 100px; padding: .4rem 1rem;
+      font-size: .8rem; color: var(--accent); font-weight: 500;
+      margin-bottom: 2rem;
+      animation: fadeUp .7s ease both;
+    }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(3rem, 8vw, 6.5rem);
+      font-weight: 800; line-height: 1;
+      letter-spacing: -0.04em;
+      animation: fadeUp .7s .1s ease both;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+
+    .hero-sub {
+      max-width: 560px; margin: 1.5rem auto 0;
+      color: var(--muted); font-size: 1.1rem; line-height: 1.7; font-weight: 300;
+      animation: fadeUp .7s .2s ease both;
+    }
+
+    .hero-actions {
+      display: flex; gap: 1rem; margin-top: 2.5rem; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp .7s .3s ease both;
+    }
+
+    .btn-primary {
+      background: var(--accent); color: #050a0e;
+      padding: .9rem 2rem; border-radius: 8px;
+      font-weight: 700; font-size: 1rem; text-decoration: none;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 0 30px rgba(0,212,255,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 50px rgba(0,212,255,0.5); }
+
+    .btn-secondary {
+      background: transparent; color: var(--text);
+      padding: .9rem 2rem; border-radius: 8px;
+      font-weight: 500; font-size: 1rem; text-decoration: none;
+      border: 1px solid var(--border);
+      transition: border-color .2s, color .2s;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* glow blobs */
+    .blob {
+      position: absolute; border-radius: 50%;
+      filter: blur(80px); pointer-events: none; z-index: -1;
+    }
+    .blob-1 { width: 500px; height: 500px; top: -100px; left: -100px; background: rgba(0,212,255,0.08); }
+    .blob-2 { width: 400px; height: 400px; bottom: 0; right: -80px; background: rgba(255,107,53,0.07); }
+
+    /* ── TECH STRIP ── */
+    .tech-strip {
+      display: flex; align-items: center; justify-content: center; gap: 3rem;
+      padding: 1.5rem 4rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      animation: fadeUp .7s .4s ease both;
+    }
+    .tech-strip span { color: var(--muted); font-size: .8rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+    .tech-pill {
+      display: flex; align-items: center; gap: .5rem;
+      color: var(--text); font-size: .85rem; font-weight: 500;
+    }
+    .tech-pill svg { width: 20px; height: 20px; }
+
+    /* ── FEATURES ── */
+    .section { padding: 7rem 4rem; }
+    .section-label {
+      font-size: .8rem; font-weight: 600; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 800;
+      letter-spacing: -0.03em; max-width: 600px; line-height: 1.1;
+    }
+
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5px; margin-top: 4rem;
+      border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    }
+
+    .feature-card {
+      background: var(--surface); padding: 2.5rem;
+      transition: background .3s;
+      position: relative; overflow: hidden;
+    }
+    .feature-card:hover { background: #111d28; }
+    .feature-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0; transition: opacity .3s;
+    }
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon {
+      width: 52px; height: 52px; border-radius: 12px;
+      background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.5rem; font-size: 1.5rem;
+    }
+    .feature-icon.orange { background: rgba(255,107,53,0.1); border-color: rgba(255,107,53,0.2); }
+
+    .feature-card h3 {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.3rem;
+      margin-bottom: .75rem;
+    }
+    .feature-card p { color: var(--muted); line-height: 1.7; font-size: .95rem; }
+
+    .feature-tag {
+      display: inline-block; margin-top: 1.25rem;
+      padding: .25rem .75rem; border-radius: 100px;
+      background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2);
+      font-size: .75rem; color: var(--accent); font-weight: 600;
+    }
+    .feature-tag.orange { background: rgba(255,107,53,0.08); border-color: rgba(255,107,53,0.2); color: var(--accent2); }
+
+    /* ── HOW IT WORKS ── */
+    .how { background: var(--surface); }
+
+    .steps {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 2rem; margin-top: 4rem; position: relative;
+    }
+
+    .step {
+      text-align: center; padding: 2rem 1.5rem;
+      border: 1px solid var(--border); border-radius: 12px;
+      position: relative;
+    }
+    .step-number {
+      font-family: 'Syne', sans-serif; font-size: 3.5rem; font-weight: 800;
+      color: rgba(0,212,255,0.12); line-height: 1; margin-bottom: .5rem;
+    }
+    .step-icon { font-size: 2rem; margin-bottom: 1rem; }
+    .step h4 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: .5rem; }
+    .step p { color: var(--muted); font-size: .9rem; line-height: 1.6; }
+
+    /* ── CTA ── */
+    .cta-section {
+      text-align: center; padding: 8rem 4rem;
+      position: relative; overflow: hidden;
+    }
+    .cta-section::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, rgba(0,212,255,0.08) 0%, transparent 70%);
+    }
+    .cta-section h2 {
+      font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 4rem);
+      font-weight: 800; letter-spacing: -0.03em; margin-bottom: 1rem;
+    }
+    .cta-section p { color: var(--muted); font-size: 1.1rem; margin-bottom: 2.5rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem 4rem;
+      display: flex; align-items: center; justify-content: space-between;
+      color: var(--muted); font-size: .85rem;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: .4; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      nav { padding: 1rem 1.5rem; }
+      nav ul { display: none; }
+      .section, .cta-section { padding: 4rem 1.5rem; }
+      .tech-strip { gap: 1.5rem; padding: 1rem 1.5rem; flex-wrap: wrap; }
+      footer { flex-direction: column; gap: 1rem; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">Docu<span>Mind</span></a>
+  <ul>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="app.html" class="nav-cta">Try it →</a></li>
+  </ul>
+</nav>
+
+<section class="hero">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    Powered by AWS Textract &amp; Comprehend
+  </div>
+
+  <h1>Document<br/><em>Intelligence</em><br/>Unlocked</h1>
+
+  <p class="hero-sub">
+    Upload any PDF and instantly extract text, detect sentiment,
+    and generate concise summaries — all powered by AWS cloud services.
+  </p>
+
+  <div class="hero-actions">
+    <a href="app.html" class="btn-primary">Analyze a Document →</a>
+    <a href="#features" class="btn-secondary">See Features</a>
+  </div>
+</section>
+
+<div class="tech-strip">
+  <span>Built with</span>
+  <div class="tech-pill">
+    <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#FF9900" opacity=".15"/><path d="M8 24c0 0 3-2 12-2s12 2 12 2" stroke="#FF9900" stroke-width="2" stroke-linecap="round"/><rect x="14" y="10" width="12" height="14" rx="2" stroke="#FF9900" stroke-width="2"/></svg>
+    AWS Amplify
+  </div>
+  <div class="tech-pill">
+    <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#3F8EFC" opacity=".15"/><path d="M10 12h20M10 18h15M10 24h18M10 30h12" stroke="#3F8EFC" stroke-width="2" stroke-linecap="round"/></svg>
+    Amazon Textract
+  </div>
+  <div class="tech-pill">
+    <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#00D4AA" opacity=".15"/><circle cx="20" cy="20" r="8" stroke="#00D4AA" stroke-width="2"/><path d="M20 12v4M20 24v4M12 20h4M24 20h4" stroke="#00D4AA" stroke-width="2" stroke-linecap="round"/></svg>
+    Amazon Comprehend
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="section-label">Core Features</div>
+  <h2 class="section-title">Everything your documents need</h2>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📄</div>
+      <h3>PDF Extraction</h3>
+      <p>Upload any PDF and Amazon Textract automatically detects and extracts printed text, handwriting, tables, and form fields with high accuracy — no templates needed.</p>
+      <span class="feature-tag">Amazon Textract</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon orange">💬</div>
+      <h3>Sentiment Analysis</h3>
+      <p>Amazon Comprehend analyzes extracted text to determine the overall emotional tone — positive, negative, neutral, or mixed — and scores confidence per sentence.</p>
+      <span class="feature-tag orange">Amazon Comprehend</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>Smart Summarization</h3>
+      <p>Get concise, meaningful summaries of lengthy documents in seconds. Understand the key points without reading every page — perfect for reports, contracts, and research.</p>
+      <span class="feature-tag">AI Powered</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section how" id="how">
+  <div class="section-label">Process</div>
+  <h2 class="section-title">From PDF to insights in seconds</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-number">01</div>
+      <div class="step-icon">📤</div>
+      <h4>Upload PDF</h4>
+      <p>Drag &amp; drop or select any PDF document. Stored securely via AWS Amplify.</p>
+    </div>
+    <div class="step">
+      <div class="step-number">02</div>
+      <div class="step-icon">🔍</div>
+      <h4>Text Extraction</h4>
+      <p>Textract scans every page, pulling out text, tables, and key-value pairs.</p>
+    </div>
+    <div class="step">
+      <div class="step-number">03</div>
+      <div class="step-icon">🧠</div>
+      <h4>AI Analysis</h4>
+      <p>Comprehend runs sentiment analysis. Our model generates a smart summary.</p>
+    </div>
+    <div class="step">
+      <div class="step-number">04</div>
+      <div class="step-icon">📊</div>
+      <h4>View Results</h4>
+      <p>See extracted text, sentiment score, and summary in a clean dashboard.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>Ready to analyze<br/>your first document?</h2>
+  <p>No setup required. Upload a PDF and see the magic instantly.</p>
+  <a href="app.html" class="btn-primary">Open the App →</a>
+</section>
+
+<footer>
+  <span><strong style="color:var(--text)">DocuMind</strong> — Document Intelligence Platform</span>
+  <span>Built with AWS Amplify · Textract · Comprehend</span>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocuMind – Analyze Document</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050a0e;
+      --surface: #0d1a24;
+      --surface2: #111d28;
+      --border: #1a2f40;
+      --accent: #00d4ff;
+      --accent2: #ff6b35;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e8f4f8;
+      --muted: #6b8fa0;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; overflow-x: hidden;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 4rem;
+      background: rgba(5,10,14,0.95);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.5rem; color: var(--text); text-decoration: none; letter-spacing: -0.02em; }
+    .logo span { color: var(--accent); }
+    .back-link { color: var(--muted); text-decoration: none; font-size: .9rem; display: flex; align-items: center; gap: .4rem; transition: color .2s; }
+    .back-link:hover { color: var(--accent); }
+
+    /* LAYOUT */
+    .app-layout {
+      display: grid; grid-template-columns: 420px 1fr;
+      gap: 0; min-height: calc(100vh - 72px);
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      padding: 2rem; display: flex; flex-direction: column; gap: 1.5rem;
+      background: var(--surface);
+    }
+
+    .sidebar-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; }
+    .sidebar-sub { color: var(--muted); font-size: .85rem; line-height: 1.6; margin-top: .25rem; }
+
+    /* UPLOAD ZONE */
+    .upload-zone {
+      border: 2px dashed var(--border); border-radius: 12px;
+      padding: 2.5rem 1.5rem; text-align: center; cursor: pointer;
+      transition: border-color .3s, background .3s;
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent); background: rgba(0,212,255,0.04);
+    }
+    .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+    .upload-zone h4 { font-weight: 600; font-size: 1rem; margin-bottom: .4rem; }
+    .upload-zone p { color: var(--muted); font-size: .82rem; }
+
+    .file-info {
+      display: none; align-items: center; gap: 1rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1rem;
+    }
+    .file-info.show { display: flex; }
+    .file-info-icon { font-size: 1.8rem; }
+    .file-info-name { font-weight: 600; font-size: .9rem; }
+    .file-info-size { color: var(--muted); font-size: .8rem; }
+    .file-remove {
+      margin-left: auto; background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 1.2rem; transition: color .2s;
+    }
+    .file-remove:hover { color: var(--red); }
+
+    /* OPTIONS */
+    .options-title { font-size: .8rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .options { display: flex; flex-direction: column; gap: .75rem; margin-top: .75rem; }
+    .option-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: .9rem 1rem;
+    }
+    .option-label { font-size: .9rem; font-weight: 500; }
+    .option-badge { font-size: .72rem; color: var(--accent); background: rgba(0,212,255,0.1); padding: .2rem .6rem; border-radius: 100px; }
+
+    /* TOGGLE */
+    .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: var(--border); border-radius: 100px; cursor: pointer;
+      transition: background .3s;
+    }
+    .slider::before {
+      content: ''; position: absolute;
+      width: 16px; height: 16px; border-radius: 50%; background: white;
+      left: 3px; top: 3px; transition: transform .3s;
+    }
+    .toggle input:checked + .slider { background: var(--accent); }
+    .toggle input:checked + .slider::before { transform: translateX(18px); }
+
+    /* ANALYZE BUTTON */
+    .analyze-btn {
+      width: 100%; padding: 1rem; border-radius: 10px;
+      background: var(--accent); color: #050a0e;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+      border: none; cursor: pointer; transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 0 24px rgba(0,212,255,0.25);
+      display: flex; align-items: center; justify-content: center; gap: .5rem;
+    }
+    .analyze-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 0 40px rgba(0,212,255,0.4); }
+    .analyze-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* MAIN PANEL */
+    .main-panel { padding: 2rem 2.5rem; overflow-y: auto; }
+
+    /* EMPTY STATE */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 400px; text-align: center; color: var(--muted);
+    }
+    .empty-state .empty-icon { font-size: 4rem; margin-bottom: 1rem; opacity: .4; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.3rem; color: var(--text); margin-bottom: .5rem; }
+    .empty-state p { font-size: .9rem; max-width: 300px; }
+
+    /* RESULTS */
+    .results { display: none; flex-direction: column; gap: 1.5rem; }
+    .results.show { display: flex; }
+
+    .results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 1rem; border-bottom: 1px solid var(--border);
+    }
+    .results-filename { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; }
+    .results-meta { color: var(--muted); font-size: .85rem; margin-top: .2rem; }
+
+    .result-badge {
+      display: flex; align-items: center; gap: .4rem;
+      padding: .4rem .9rem; border-radius: 100px; font-size: .8rem; font-weight: 600;
+    }
+    .badge-positive { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+    .badge-negative { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .badge-neutral { background: rgba(107,143,160,0.15); color: var(--muted); border: 1px solid var(--border); }
+    .badge-mixed { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+
+    /* CARDS */
+    .result-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+    }
+    .card-header {
+      display: flex; align-items: center; gap: .75rem;
+      padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .card-icon { font-size: 1.2rem; }
+    .card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+    .card-service { margin-left: auto; font-size: .75rem; color: var(--muted); }
+    .card-body { padding: 1.5rem; }
+
+    /* EXTRACTED TEXT */
+    .extracted-text {
+      background: var(--bg); border-radius: 8px;
+      padding: 1.25rem; max-height: 220px; overflow-y: auto;
+      font-size: .88rem; line-height: 1.8; color: var(--text);
+      font-family: 'DM Mono', monospace;
+      border: 1px solid var(--border);
+    }
+    .extracted-text::-webkit-scrollbar { width: 4px; }
+    .extracted-text::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* SENTIMENT */
+    .sentiment-scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .score-item { text-align: center; }
+    .score-label { font-size: .75rem; color: var(--muted); font-weight: 500; margin-bottom: .4rem; text-transform: uppercase; letter-spacing: .05em; }
+    .score-value { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; }
+    .score-bar { height: 4px; border-radius: 2px; margin-top: .4rem; background: var(--border); overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+    .fill-positive { background: var(--green); }
+    .fill-negative { background: var(--red); }
+    .fill-neutral { background: var(--muted); }
+    .fill-mixed { background: var(--yellow); }
+
+    /* SUMMARY */
+    .summary-text { color: var(--text); line-height: 1.8; font-size: .95rem; }
+    .summary-bullets { margin-top: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+    .summary-bullet { display: flex; align-items: flex-start; gap: .6rem; font-size: .9rem; color: var(--muted); }
+    .bullet-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: .55rem; }
+
+    /* LOADING */
+    .loading-state { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 400px; gap: 1.5rem; }
+    .loading-state.show { display: flex; }
+    .spinner { width: 48px; height: 48px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-steps { display: flex; flex-direction: column; gap: .75rem; width: 260px; }
+    .loading-step { display: flex; align-items: center; gap: .75rem; font-size: .9rem; color: var(--muted); }
+    .loading-step.active { color: var(--text); }
+    .loading-step .step-indicator { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .7rem; }
+    .loading-step.active .step-indicator { border-color: var(--accent); color: var(--accent); }
+    .loading-step.done .step-indicator { background: var(--accent); border-color: var(--accent); color: #050a0e; }
+
+    @media (max-width: 900px) {
+      nav { padding: 1rem 1.5rem; }
+      .app-layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .main-panel { padding: 1.5rem; }
+      .sentiment-scores { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">Docu<span>Mind</span></a>
+  <a href="index.html" class="back-link">← Back to Home</a>
+</nav>
+
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-title">Analyze Document</div>
+      <div class="sidebar-sub">Upload a PDF to extract text, detect sentiment, and generate a summary.</div>
+    </div>
+
+    <!-- UPLOAD ZONE -->
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" accept=".pdf,.txt,.png,.jpg" id="fileInput"/>
+      <div class="upload-icon">📂</div>
+      <h4>Drop your file here</h4>
+      <p>PDF, TXT, PNG or JPG up to 10MB</p>
+    </div>
+
+    <!-- FILE INFO -->
+    <div class="file-info" id="fileInfo">
+      <span class="file-info-icon">📄</span>
+      <div>
+        <div class="file-info-name" id="fileName">–</div>
+        <div class="file-info-size" id="fileSize">–</div>
+      </div>
+      <button class="file-remove" id="fileRemove" title="Remove file">✕</button>
+    </div>
+
+    <!-- OPTIONS -->
+    <div>
+      <div class="options-title">Analysis Options</div>
+      <div class="options">
+        <div class="option-row">
+          <div>
+            <div class="option-label">📄 Text Extraction</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.5rem;">
+            <span class="option-badge">Textract</span>
+            <label class="toggle"><input type="checkbox" checked id="optExtract"/><span class="slider"></span></label>
+          </div>
+        </div>
+        <div class="option-row">
+          <div>
+            <div class="option-label">💬 Sentiment Analysis</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.5rem;">
+            <span class="option-badge">Comprehend</span>
+            <label class="toggle"><input type="checkbox" checked id="optSentiment"/><span class="slider"></span></label>
+          </div>
+        </div>
+        <div class="option-row">
+          <div>
+            <div class="option-label">⚡ Summarization</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.5rem;">
+            <span class="option-badge">AI</span>
+            <label class="toggle"><input type="checkbox" checked id="optSummary"/><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" disabled>
+      🔍 Analyze Document
+    </button>
+  </aside>
+
+  <!-- MAIN PANEL -->
+  <main class="main-panel" id="mainPanel">
+
+    <!-- EMPTY -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🧠</div>
+      <h3>No document analyzed yet</h3>
+      <p>Upload a PDF on the left and click Analyze Document to get started.</p>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-state" id="loadingState">
+      <div class="spinner"></div>
+      <div class="loading-steps">
+        <div class="loading-step" id="ls1">
+          <div class="step-indicator">1</div>
+          Uploading to S3 via Amplify…
+        </div>
+        <div class="loading-step" id="ls2">
+          <div class="step-indicator">2</div>
+          Extracting text with Textract…
+        </div>
+        <div class="loading-step" id="ls3">
+          <div class="step-indicator">3</div>
+          Analyzing sentiment with Comprehend…
+        </div>
+        <div class="loading-step" id="ls4">
+          <div class="step-indicator">4</div>
+          Generating summary…
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results" id="results">
+      <div class="results-header">
+        <div>
+          <div class="results-filename" id="resultsFilename">–</div>
+          <div class="results-meta" id="resultsMeta">–</div>
+        </div>
+        <div class="result-badge" id="sentimentBadge">–</div>
+      </div>
+
+      <!-- EXTRACTED TEXT CARD -->
+      <div class="result-card" id="extractCard">
+        <div class="card-header">
+          <span class="card-icon">📄</span>
+          <span class="card-title">Extracted Text</span>
+          <span class="card-service">Amazon Textract</span>
+        </div>
+        <div class="card-body">
+          <div class="extracted-text" id="extractedText"></div>
+        </div>
+      </div>
+
+      <!-- SENTIMENT CARD -->
+      <div class="result-card" id="sentimentCard">
+        <div class="card-header">
+          <span class="card-icon">💬</span>
+          <span class="card-title">Sentiment Analysis</span>
+          <span class="card-service">Amazon Comprehend</span>
+        </div>
+        <div class="card-body">
+          <div class="sentiment-scores" id="sentimentScores"></div>
+        </div>
+      </div>
+
+      <!-- SUMMARY CARD -->
+      <div class="result-card" id="summaryCard">
+        <div class="card-header">
+          <span class="card-icon">⚡</span>
+          <span class="card-title">Document Summary</span>
+          <span class="card-service">AI Powered</span>
+        </div>
+        <div class="card-body">
+          <div class="summary-text" id="summaryText"></div>
+          <div class="summary-bullets" id="summaryBullets"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const uploadZone = document.getElementById('uploadZone');
+  const fileInput = document.getElementById('fileInput');
+  const fileInfo = document.getElementById('fileInfo');
+  const fileName = document.getElementById('fileName');
+  const fileSize = document.getElementById('fileSize');
+  const fileRemove = document.getElementById('fileRemove');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const emptyState = document.getElementById('emptyState');
+  const loadingState = document.getElementById('loadingState');
+  const results = document.getElementById('results');
+  let selectedFile = null;
+
+  // Drag & drop
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+  function handleFile(file) {
+    selectedFile = file;
+    fileName.textContent = file.name;
+    fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+    fileInfo.classList.add('show');
+    analyzeBtn.disabled = false;
+  }
+
+  fileRemove.addEventListener('click', () => {
+    selectedFile = null;
+    fileInfo.classList.remove('show');
+    analyzeBtn.disabled = true;
+    fileInput.value = '';
+  });
+
+  // ANALYZE
+  analyzeBtn.addEventListener('click', () => {
+    if (!selectedFile) return;
+    runAnalysis(selectedFile);
+  });
+
+  function setStep(active) {
+    for (let i = 1; i <= 4; i++) {
+      const el = document.getElementById('ls' + i);
+      el.classList.remove('active', 'done');
+      if (i < active) el.classList.add('done'), el.querySelector('.step-indicator').textContent = '✓';
+      else if (i === active) el.classList.add('active'), el.querySelector('.step-indicator').textContent = i;
+      else el.querySelector('.step-indicator').textContent = i;
+    }
+  }
+
+  async function runAnalysis(file) {
+    emptyState.style.display = 'none';
+    results.classList.remove('show');
+    loadingState.classList.add('show');
+
+    setStep(1);
+    await delay(900);
+    setStep(2);
+    const rawText = await readFileText(file);
+    await delay(1000);
+    setStep(3);
+    await delay(900);
+    setStep(4);
+    await delay(800);
+
+    loadingState.classList.remove('show');
+    renderResults(file.name, rawText);
+    results.classList.add('show');
+  }
+
+  function readFileText(file) {
+    return new Promise(resolve => {
+      if (file.type === 'application/pdf' || file.type.startsWith('image/')) {
+        // Simulate Textract extraction for PDF/image
+        resolve(getSampleExtractedText());
+      } else {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.readAsText(file);
+      }
+    });
+  }
+
+  function getSampleExtractedText() {
+    return `ANNUAL PERFORMANCE REPORT - FY 2024
+
+Executive Summary:
+This fiscal year demonstrated exceptional growth across all business units. Revenue increased by 34% compared to the previous year, driven primarily by product innovation and expansion into new markets.
+
+Key Highlights:
+- Total revenue: $4.2M (up from $3.1M)
+- Customer acquisition grew by 28%
+- Customer satisfaction scores reached an all-time high of 94%
+- Operational costs reduced by 12% through process optimization
+
+The marketing division launched three successful campaigns resulting in a combined reach of 2.4 million impressions. The engineering team shipped 47 new features and resolved over 300 customer-reported issues. Customer support response times improved by 40%.
+
+Looking forward, management remains optimistic about continued growth and expansion opportunities in the APAC region. Strategic partnerships are being evaluated to further enhance product capabilities.`;
+  }
+
+  function analyzeSentiment(text) {
+    const posWords = ['exceptional','growth','success','improvement','optimistic','outstanding','excellent','positive','increase','innovative','best','great','high','achieved','reached'];
+    const negWords = ['failure','poor','decline','problem','issue','reduced','costly','difficult','concern','risk','loss','delay','complaint'];
+    const words = text.toLowerCase().split(/\W+/);
+    let pos = 0, neg = 0;
+    words.forEach(w => {
+      if (posWords.includes(w)) pos++;
+      if (negWords.includes(w)) neg++;
+    });
+    const total = pos + neg || 1;
+    const posScore = Math.min(.92, pos / total + .35);
+    const negScore = Math.min(.30, neg / total + .05);
+    const neuScore = Math.max(.05, 1 - posScore - negScore - .06);
+    const mixScore = parseFloat((1 - posScore - negScore - neuScore).toFixed(2));
+    if (posScore > .6) return { label: 'POSITIVE', scores: { positive: posScore, negative: negScore, neutral: neuScore, mixed: Math.max(0, mixScore) } };
+    if (negScore > .5) return { label: 'NEGATIVE', scores: { positive: 1 - negScore - .2, negative: negScore, neutral: .15, mixed: .05 } };
+    return { label: 'NEUTRAL', scores: { positive: .25, negative: .15, neutral: .50, mixed: .10 } };
+  }
+
+  function summarize(text) {
+    const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 20);
+    const first = sentences.slice(0, 2).join('. ') + '.';
+    const bullets = sentences.slice(2, 6).filter(s => s.length > 30);
+    return { intro: first, bullets };
+  }
+
+  function renderResults(name, text) {
+    document.getElementById('resultsFilename').textContent = name;
+    document.getElementById('resultsMeta').textContent = `${text.split(/\s+/).length} words · Analyzed just now`;
+
+    // Visibility
+    const doExtract = document.getElementById('optExtract').checked;
+    const doSentiment = document.getElementById('optSentiment').checked;
+    const doSummary = document.getElementById('optSummary').checked;
+
+    document.getElementById('extractCard').style.display = doExtract ? '' : 'none';
+    document.getElementById('sentimentCard').style.display = doSentiment ? '' : 'none';
+    document.getElementById('summaryCard').style.display = doSummary ? '' : 'none';
+
+    // Text
+    if (doExtract) document.getElementById('extractedText').textContent = text;
+
+    // Sentiment
+    const sentiment = analyzeSentiment(text);
+    const badgeEl = document.getElementById('sentimentBadge');
+    badgeEl.textContent = sentiment.label;
+    badgeEl.className = 'result-badge badge-' + sentiment.label.toLowerCase();
+
+    if (doSentiment) {
+      const scoresEl = document.getElementById('sentimentScores');
+      scoresEl.innerHTML = '';
+      const colors = { positive: 'fill-positive', negative: 'fill-negative', neutral: 'fill-neutral', mixed: 'fill-mixed' };
+      const emojis = { positive: '😊', negative: '😟', neutral: '😐', mixed: '🤔' };
+      Object.entries(sentiment.scores).forEach(([key, val]) => {
+        const pct = Math.round(val * 100);
+        scoresEl.innerHTML += `
+          <div class="score-item">
+            <div class="score-label">${emojis[key]} ${key}</div>
+            <div class="score-value" style="color:var(--${key === 'positive' ? 'green' : key === 'negative' ? 'red' : key === 'mixed' ? 'yellow' : 'muted'})">${pct}%</div>
+            <div class="score-bar"><div class="score-fill ${colors[key]}" style="width:0%" data-w="${pct}%"></div></div>
+          </div>`;
+      });
+      setTimeout(() => {
+        document.querySelectorAll('.score-fill').forEach(el => el.style.width = el.dataset.w);
+      }, 100);
+    }
+
+    // Summary
+    if (doSummary) {
+      const { intro, bullets } = summarize(text);
+      document.getElementById('summaryText').textContent = intro;
+      const bulletsEl = document.getElementById('summaryBullets');
+      bulletsEl.innerHTML = bullets.map(b => `<div class="summary-bullet"><div class="bullet-dot"></div><span>${b}.</span></div>`).join('');
+    }
+  }
+
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
